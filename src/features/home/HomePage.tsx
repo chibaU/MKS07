@@ -1,5 +1,5 @@
 import { useState, useCallback, memo } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Draft, DraftRow } from "./lib/draft";
 import { InvoiceForm } from "./InvoiceForm";
 import { makeDraft, newDraftId } from "./lib/draftFactory";
@@ -11,6 +11,8 @@ import type { Box } from "../../data/boxes";
 import type { Merchant } from "../../data/merchants";
 import type { Product } from "../../data/products";
 import { printInvoice } from "../../print/printInvoice";
+import { TabItem } from "./TabItem";
+import { ConfirmCloseDialog } from "./ConfirmCloseDialog";
 
 interface HomePageProps {
   realBoxes:  Box[];
@@ -21,7 +23,6 @@ interface HomePageProps {
   merchants:  Merchant[];
   products:   Product[];
 }
-
 const MemoInvoiceForm = memo(InvoiceForm);
 
 // ─── تبويب واحد ──────────────────────────────────────────────────────────────
@@ -29,72 +30,6 @@ const MemoInvoiceForm = memo(InvoiceForm);
 // isActive، busy كلها قيم بسيطة)، ودوال onSelect/onClose ثابتة الهوية، فلا يُعاد
 // رسم التبويبات الخمسة عشر مع كل ضغطة مفتاح. التنقل بين التبويبات والإغلاق
 // يعملان كما كانا تماماً.
-const TabItem = memo(function TabItem({
-  id,
-  label,
-  isActive,
-  busy,
-  onSelect,
-  onClose,
-}: {
-  id: string;
-  label: string;
-  isActive: boolean;
-  busy: boolean;
-  onSelect: (id: string) => void;
-  onClose: (id: string) => void;
-}) {
-  return (
-    <div
-      onClick={() => onSelect(id)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "14px 18px 13px",
-        cursor: "pointer",
-        borderBottom: isActive ? "3px solid #2563EB" : "3px solid transparent",
-        backgroundColor: isActive ? "white" : "#F1F5F9",
-        borderRadius: "8px 8px 0 0",
-        color: isActive ? "#1D4ED8" : "#334155",
-        fontWeight: isActive ? 700 : 500,
-        fontSize: "16px",
-        whiteSpace: "nowrap",
-        userSelect: "none",
-        // خصائص محددة بدل "all": لا يُراقَب كل تغيير تخطيط محتمل.
-        transition: "background-color 0.15s, color 0.15s, border-color 0.15s",
-        marginBottom: isActive ? "-2px" : "0",
-      }}
-    >
-      <span>{label}</span>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!busy) onClose(id);
-        }}
-        disabled={busy}
-        style={{
-          border: "none",
-          background: "none",
-          cursor: busy ? "not-allowed" : "pointer",
-          color: busy ? "#CBD5E1" : isActive ? "#60A5FA" : "#94A3B8",
-          display: "flex",
-          alignItems: "center",
-          padding: "3px",
-          borderRadius: "4px",
-        }}
-        onMouseEnter={(e) => {
-          if (!busy) (e.currentTarget as HTMLButtonElement).style.color = "#EF4444";
-        }}
-        onMouseLeave={(e) => {
-          if (!busy) (e.currentTarget as HTMLButtonElement).style.color = isActive ? "#60A5FA" : "#94A3B8";
-        }}
-      >
-        <X size={16} />
-      </button>
-    </div>
-  );
-});
 
 export function HomePage({
   realBoxes,
@@ -334,71 +269,12 @@ export function HomePage({
       />
 
       {confirmCloseId && (
-        <ConfirmDialog
+        <ConfirmCloseDialog
           invoiceNumber={drafts.find((d) => d.id === confirmCloseId)?.invoiceNumberInput ?? ""}
           onConfirm={() => doClose(confirmCloseId)}
           onCancel={() => setConfirmCloseId(null)}
         />
       )}
-    </div>
-  );
-}
-
-// القسم 6: نص/زر جديدان — الحوار يؤكّد إجراءً تجارياً متعمَّداً (إغلاق فاتورة
-// نشطة)، لا "منع فقدان بيانات" كما كان سابقاً.
-function ConfirmDialog({
-  invoiceNumber,
-  onConfirm,
-  onCancel,
-}: {
-  invoiceNumber: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div
-      style={{
-        position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 2000, direction: "rtl",
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: "white", borderRadius: "14px", padding: "32px",
-          width: "380px", boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
-        }}
-      >
-        <div style={{ fontSize: "32px", marginBottom: "14px" }}>⚠️</div>
-        <div style={{ color: "#1E293B", fontSize: "19px", fontWeight: 700, marginBottom: "10px" }}>
-          إغلاق الفاتورة رقم #{invoiceNumber}
-        </div>
-        <div style={{ color: "#334155", fontSize: "16px", lineHeight: 1.6, marginBottom: "28px" }}>
-          سيتم تعليم هذه الفاتورة كمنتهية. يمكنك فتحها لاحقاً من أرشيف الفواتير للتعديل عليها في أي وقت.
-        </div>
-        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-          <button
-            onClick={onCancel}
-            style={{
-              backgroundColor: "white", color: "#1E293B", border: "2px solid #94A3B8",
-              borderRadius: "8px", padding: "12px 22px", fontSize: "16px", cursor: "pointer",
-              fontFamily: "'Cairo', sans-serif", fontWeight: 600,
-            }}
-          >
-            إلغاء
-          </button>
-          <button
-            onClick={onConfirm}
-            style={{
-              backgroundColor: "#2563EB", color: "white", border: "none",
-              borderRadius: "8px", padding: "12px 22px", fontSize: "16px", cursor: "pointer",
-              fontFamily: "'Cairo', sans-serif", fontWeight: 700,
-            }}
-          >
-            إغلاق الفاتورة
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
