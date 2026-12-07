@@ -13,10 +13,11 @@ import {
   FIELD_VARS,
   type Suggestion,
 } from "../../components/InvoiceShared";
-import { formatMoney, round2 } from "../../shared/money.ts";
+import { formatMoney } from "../../shared/money.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
 import { invoiceTotal, rawTotal, totalWeight } from "../../shared/invoiceMath.ts";
 import { InvoiceLineEntry } from "./InvoiceLineEntry";
+import { emptyBoxesWeight, scaleWeightOf } from "./lib/weights.ts";
 
 // ─── InvoiceForm ──────────────────────────────────────────────────────────────
 // الشاشة الموحَّدة لإنشاء فاتورة جديدة وتعديل فاتورة محفوظة معاً (الجزء الثاني
@@ -415,11 +416,8 @@ export function InvoiceForm({
 
     // وزن الميزان = الوزن الصافي + مجموع (عدد × وزن فارغ) للصناديق المستخدمة،
     // بنفس صيغة totalEmptyWeight في InvoiceLineEntry ونفس round2.
-    const totalEmptyWeight = nextBoxes.reduce(
-      (sum, b) => sum + b.countInput * b.emptyWeight,
-      0,
-    );
-    const scaleWeight = round2(row.weight + totalEmptyWeight);
+    const totalEmptyWeight = emptyBoxesWeight(nextBoxes);
+    const scaleWeight = scaleWeightOf(row.weight, totalEmptyWeight);
 
     // priceInput أرقام فقط = دنانير كاملة (MoneyInput)؛ سعر صفري = حقل فارغ كما أُدرج.
     // سعر بسنتيم غير صفري (بند قديم من قبل MoneyInput، مثل 87,50) لا يُدوَّر أبداً:

@@ -2,7 +2,7 @@ import { useState, useCallback, memo } from "react";
 import { Plus, X } from "lucide-react";
 import type { Draft, DraftRow } from "./lib/draft";
 import { InvoiceForm } from "./InvoiceForm";
-import { makeDraft } from "./lib/draftFactory";
+import { makeDraft, newDraftId } from "./lib/draftFactory";
 import { round2 } from "../../shared/money.ts";
 import { lineSubtotal, invoiceTotal } from "../../shared/invoiceMath.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
@@ -11,8 +11,6 @@ import type { Box } from "../../data/boxes";
 import type { Merchant } from "../../data/merchants";
 import type { Product } from "../../data/products";
 import { printInvoice } from "../../print/printInvoice";
-
-const newId = () => `d${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
 interface HomePageProps {
   realBoxes:  Box[];
@@ -120,7 +118,7 @@ export function HomePage({
   [patchDraft, activeId]);
 
   const addDraft = useCallback(() => {
-    const id = newId();
+    const id = newDraftId();
     setDrafts((prev) => [...prev, makeDraft(id, realBoxes)]);
     setActiveId(id);
   }, [realBoxes, setDrafts, setActiveId]);
@@ -142,7 +140,7 @@ export function HomePage({
     setDrafts((prev) => {
       const remaining = prev.filter((d) => d.id !== id);
       if (remaining.length === 0) {
-        const newDraft = makeDraft(newId(), realBoxes);
+        const newDraft = makeDraft(newDraftId(), realBoxes);
         setActiveId(newDraft.id);
         return [newDraft];
       }

@@ -10,14 +10,12 @@ import { boxService, type Box } from "./data/boxes";
 import { invoiceService } from "./data/invoices/invoiceService";
 import { merchantService, type Merchant } from "./data/merchants";
 import { productService, type Product } from "./data/products";
-import { makeDraft, draftFromInvoice } from "./features/home/lib/draftFactory";
+import { makeDraft, draftFromInvoice, newDraftId } from "./features/home/lib/draftFactory";
 import type { Draft } from "./features/home/lib/draft";
 
 type Page = "home" | "merchants" | "products" | "invoices" | "boxes" | "settings";
 
 const SIDEBAR_WIDTH = 240;
-const newId = () => `d${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
 export default function App() {
   const [activePage, setActivePage] = useState<Page>("home");
 
@@ -75,7 +73,7 @@ export default function App() {
           setDrafts(restoredDrafts);
           setActiveId(restoredDrafts[0].id);
         } else {
-          const firstId = newId();
+          const firstId = newDraftId();
           setDrafts([makeDraft(firstId, allBoxes)]);
           setActiveId(firstId);
         }

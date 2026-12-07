@@ -9,6 +9,7 @@ import type { Draft, DraftRow, DraftRowBox } from "./draft";
 // التفرّد طوال الجلسة؛ والبادئة "inv" تمنع التصادم مع معرّفات newId
 // (`d{timestamp}-...`) في App.tsx و HomePage.tsx.
 let draftIdSeq = 0;
+export const newDraftId = () => `d${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 function uniqueDraftId(invoiceId: number): string {
   draftIdSeq += 1;
   return `inv${invoiceId}-${draftIdSeq}`;

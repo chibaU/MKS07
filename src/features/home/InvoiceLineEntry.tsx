@@ -16,6 +16,8 @@ import {
 import { round2 } from "../../shared/money.ts";
 import { safeEvaluateExpression } from "../../shared/safeExpression.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
+import { clampBoxCount, evaluateBoxCountInput } from "./lib/boxCountInput.ts";
+import { emptyBoxesWeight, netWeightOf } from "./lib/weights.ts";
 
 // ─── InvoiceLineEntry ────────────────────────────────────────────────────────
 // مكوّن "إضافة بند جديد" — يطبّق بالضبط نفس منطق الوزن/الصناديق الموصوف في
@@ -64,31 +66,8 @@ export function emptyEntry(
 // القيمة المعتمدة في الـ draft تبقى عدداً صحيحاً ≥ 0. أما نص الحقل أثناء الكتابة فقد ينتهي
 // بعلامة معلَّقة ("5+") ولا يُحفَظ إلا محلياً داخل البطاقة.
 // السقف 6 خانات: يمنع أن يتحول عدد ضخم إلى صيغة علمية ("1e+21") تدخل فيها علامة +.
-const BOX_COUNT_MAX_DIGITS = 6;
-const BOX_COUNT_MAX = 999999;
-
-const clampBoxCount = (n: number) => Math.min(Math.max(n, 0), BOX_COUNT_MAX);
-
 // تُنفَّذ العملية فور اكتمال طرفيها ("1+1" ← "2")، ويبقى آخر علامة معلَّقة ("2+").
 // علامة قبل أي رقم تُهمَل، وعلامتان متتاليتان: الأخيرة تغلب. الناتج السالب يصير 0.
-function evaluateBoxCountInput(raw: string): { text: string; count: number } {
-  const tokens = raw.replace(/[^0-9+-]/g, "").match(/\d+|[+-]/g) ?? [];
-  let acc: number | null = null;
-  let op: "+" | "-" | null = null;
-
-  for (const tok of tokens) {
-    if (tok === "+" || tok === "-") {
-      if (acc !== null) op = tok;
-      continue;
-    }
-    const n = Number(tok.replace(/^0+(?=\d)/, "").slice(0, BOX_COUNT_MAX_DIGITS));
-    acc = acc === null || op === null ? n : clampBoxCount(op === "+" ? acc + n : acc - n);
-    op = null;
-  }
-
-  return { text: acc === null ? "" : `${acc}${op ?? ""}`, count: acc ?? 0 };
-}
-
 // ─── بطاقة صندوق واحد ────────────────────────────────────────────────────────
 // memo: عند الكتابة في أي حقل آخر (منتج، وزن، سعر) أو تغيير عدد صندوق آخر لا
 // تتغير بيانات هذه البطاقة (الكائن box يحتفظ بهويته في updateBox)، فلا يُعاد
@@ -472,7 +451,7 @@ export function InvoiceLineEntry({
   const scaleWeightEntered = entry.scaleWeightInput.trim() !== "";
 
   const totalEmptyWeight = useMemo(
-    () => entry.boxes.reduce((sum, b) => sum + b.countInput * b.emptyWeight, 0),
+    () => emptyBoxesWeight(entry.boxes),
     [entry.boxes],
   );
 
@@ -489,7 +468,7 @@ export function InvoiceLineEntry({
   const boxesExceedScale = scaleWeightEntered && totalEmptyWeight > scaleWeight;
 
   const netWeight = useMemo(
-    () => round2(scaleWeight - totalEmptyWeight),
+    () => netWeightOf(scaleWeight, totalEmptyWeight),
     [scaleWeight, totalEmptyWeight],
   );
 
