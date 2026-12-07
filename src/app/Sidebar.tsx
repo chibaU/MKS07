@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Home, Users, Package, FileText, Archive, Settings } from "lucide-react";
 
-type Page = "home" | "merchants" | "products" | "invoices" | "boxes" | "settings";
+export type Page = "home" | "merchants" | "products" | "invoices" | "boxes" | "settings";
 
 interface SidebarProps {
   activePage: Page;

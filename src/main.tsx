@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
-import { ActivationGate } from './components/ActivationGate.tsx'
+import App from './app/App.tsx'
+import { ActivationGate } from './app/ActivationGate.tsx'
 import { PrintRoot } from './print/PrintRoot.tsx'
 
 // #app-shell محايد التخطيط على الشاشة (display: contents) فلا يتغيّر شكل التطبيق؛

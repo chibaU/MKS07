@@ -15,9 +15,9 @@ import {
   invoiceService,
   type InvoiceWithMerchant,
   type InvoiceFullDetails,
-} from "../data/invoices/invoiceService";
-import { printInvoice } from "../print/printInvoice";
-import { formatMoney } from "../shared/money.ts";
+} from "../../data/invoices/invoiceService";
+import { printInvoice } from "../../print/printInvoice";
+import { formatMoney } from "../../shared/money.ts";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },

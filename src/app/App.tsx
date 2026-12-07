@@ -1,19 +1,17 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Sidebar } from "./components/Sidebar";
-import { HomePage } from "./features/home/HomePage";
-import { MerchantsPage } from "./components/MerchantsPage";
-import { ProductsPage } from "./components/ProductsPage";
-import { InvoicesPage } from "./components/InvoicesPage";
-import { BoxesPage } from "./components/BoxesPage";
-import { SettingsPage } from "./components/SettingsPage";
-import { boxService, type Box } from "./data/boxes";
-import { invoiceService } from "./data/invoices/invoiceService";
-import { merchantService, type Merchant } from "./data/merchants";
-import { productService, type Product } from "./data/products";
-import { makeDraft, draftFromInvoice, newDraftId } from "./features/home/lib/draftFactory";
-import type { Draft } from "./features/home/lib/draft";
-
-type Page = "home" | "merchants" | "products" | "invoices" | "boxes" | "settings";
+import { Sidebar, type Page } from "./Sidebar";
+import { HomePage } from "../features/home/HomePage";
+import { MerchantsPage } from "../features/merchants/MerchantsPage";
+import { ProductsPage } from "../features/products/ProductsPage";
+import { InvoicesPage } from "../features/invoices/InvoicesPage";
+import { BoxesPage } from "../features/boxes/BoxesPage";
+import { SettingsPage } from "../features/settings/SettingsPage";
+import { boxService, type Box } from "../data/boxes";
+import { invoiceService } from "../data/invoices/invoiceService";
+import { merchantService, type Merchant } from "../data/merchants";
+import { productService, type Product } from "../data/products";
+import { makeDraft, draftFromInvoice, newDraftId } from "../features/home/lib/draftFactory";
+import type { Draft } from "../features/home/lib/draft";
 
 const SIDEBAR_WIDTH = 240;
 export default function App() {

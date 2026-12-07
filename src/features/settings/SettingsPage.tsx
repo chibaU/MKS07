@@ -1,17 +1,17 @@
 import { CheckCircle, XCircle, AlertTriangle, Printer, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { settingsService, SETTINGS_KEY_PRINTER_NAME } from "../data/settings";
-import { SETTINGS_KEY_PRINT_MODE, savePrintMode } from "../print/printSettings";
-import { loadWeigherInfo, saveWeigherInfo } from "../print/weigherSettings";
-import { parsePrintMode } from "../print/behavior.ts";
-import { printConfig } from "../print/print.config.ts";
-import type { PrintMode } from "../print/types.ts";
+import { settingsService, SETTINGS_KEY_PRINTER_NAME } from "../../data/settings";
+import { SETTINGS_KEY_PRINT_MODE, savePrintMode } from "../../print/printSettings";
+import { loadWeigherInfo, saveWeigherInfo } from "../../print/weigherSettings";
+import { parsePrintMode } from "../../print/behavior.ts";
+import { printConfig } from "../../print/print.config.ts";
+import type { PrintMode } from "../../print/types.ts";
 import {
   EMPTY_WEIGHER,
   WEIGHER_LIMITS,
   type WeigherInfo,
-} from "../print/weigher.ts";
+} from "../../print/weigher.ts";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },
