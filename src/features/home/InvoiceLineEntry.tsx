@@ -1,9 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useMemo, useCallback, useState, memo, type CSSProperties } from "react";
 import { Plus, Tag, Scale, Banknote } from "lucide-react";
-import type { DraftBox, DraftRow } from "./invoice";
-import { StaleReferenceError } from "../data/invoices/references";
-import type { Product } from "../data/products";
+import type { DraftBox, DraftRow } from "./lib/draft";
+import { StaleReferenceError } from "../../data/invoices/references";
+import type { Product } from "../../data/products";
 import {
   formStyles as c,
   FieldLabel,
@@ -12,10 +12,10 @@ import {
   Autocomplete,
   MoneyInput,
   type Suggestion,
-} from "./InvoiceShared";
-import { round2 } from "../shared/money.ts";
-import { safeEvaluateExpression } from "../shared/safeExpression.ts";
-import { useStableCallback } from "../shared/useStableCallback.ts";
+} from "../../components/InvoiceShared";
+import { round2 } from "../../shared/money.ts";
+import { safeEvaluateExpression } from "../../shared/safeExpression.ts";
+import { useStableCallback } from "../../shared/useStableCallback.ts";
 
 // ─── InvoiceLineEntry ────────────────────────────────────────────────────────
 // مكوّن "إضافة بند جديد" — يطبّق بالضبط نفس منطق الوزن/الصناديق الموصوف في

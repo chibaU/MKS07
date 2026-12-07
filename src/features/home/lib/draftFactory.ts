@@ -1,6 +1,6 @@
-import type { Box } from "../data/boxes";
-import type { InvoiceFullDetails } from "../data/invoices/invoiceService";
-import type { Draft, DraftRow, DraftRowBox } from "./invoice";
+import type { Box } from "../../../data/boxes";
+import type { InvoiceFullDetails } from "../../../data/invoices/invoiceService";
+import type { Draft, DraftRow, DraftRowBox } from "./draft";
 
 // ── معرّفات مسودات الفواتير المحمَّلة من القاعدة ──
 // لا يجوز أن يكون المعرّف دالة في invoice.id وحده: زر "حفظ" يُعيد تعيين التبويب

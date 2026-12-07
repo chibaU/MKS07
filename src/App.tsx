@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Sidebar } from "./components/Sidebar";
-import { HomePage } from "./components/HomePage";
+import { HomePage } from "./features/home/HomePage";
 import { MerchantsPage } from "./components/MerchantsPage";
 import { ProductsPage } from "./components/ProductsPage";
 import { InvoicesPage } from "./components/InvoicesPage";
@@ -10,8 +10,8 @@ import { boxService, type Box } from "./data/boxes";
 import { invoiceService } from "./data/invoices/invoiceService";
 import { merchantService, type Merchant } from "./data/merchants";
 import { productService, type Product } from "./data/products";
-import { makeDraft, draftFromInvoice } from "./components/InvoiceManager";
-import type { Draft } from "./components/invoice";
+import { makeDraft, draftFromInvoice } from "./features/home/lib/draftFactory";
+import type { Draft } from "./features/home/lib/draft";
 
 type Page = "home" | "merchants" | "products" | "invoices" | "boxes" | "settings";
 

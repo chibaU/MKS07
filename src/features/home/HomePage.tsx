@@ -1,16 +1,16 @@
 import { useState, useCallback, memo } from "react";
 import { Plus, X } from "lucide-react";
-import type { Draft, DraftRow } from "./invoice";
+import type { Draft, DraftRow } from "./lib/draft";
 import { InvoiceForm } from "./InvoiceForm";
-import { makeDraft } from "./InvoiceManager";
-import { round2 } from "../shared/money.ts";
-import { lineSubtotal, invoiceTotal } from "../shared/invoiceMath.ts";
-import { useStableCallback } from "../shared/useStableCallback.ts";
-import { invoiceService } from "../data/invoices/invoiceService";
-import type { Box } from "../data/boxes";
-import type { Merchant } from "../data/merchants";
-import type { Product } from "../data/products";
-import { printInvoice } from "../print/printInvoice";
+import { makeDraft } from "./lib/draftFactory";
+import { round2 } from "../../shared/money.ts";
+import { lineSubtotal, invoiceTotal } from "../../shared/invoiceMath.ts";
+import { useStableCallback } from "../../shared/useStableCallback.ts";
+import { invoiceService } from "../../data/invoices/invoiceService";
+import type { Box } from "../../data/boxes";
+import type { Merchant } from "../../data/merchants";
+import type { Product } from "../../data/products";
+import { printInvoice } from "../../print/printInvoice";
 
 const newId = () => `d${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 

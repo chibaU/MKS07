@@ -1,10 +1,10 @@
 import { useMemo, useCallback, useState, useEffect, useRef, memo, type CSSProperties } from "react";
 import { Trash2, Copy, Printer, X, Store } from "lucide-react";
-import type { Draft, DraftBox, DraftRow } from "./invoice";
-import { invoiceService } from "../data/invoices/invoiceService";
-import { StaleReferenceError } from "../data/invoices/references";
-import type { Merchant } from "../data/merchants";
-import type { Product } from "../data/products";
+import type { Draft, DraftBox, DraftRow } from "./lib/draft";
+import { invoiceService } from "../../data/invoices/invoiceService";
+import { StaleReferenceError } from "../../data/invoices/references";
+import type { Merchant } from "../../data/merchants";
+import type { Product } from "../../data/products";
 import {
   formStyles as c,
   Autocomplete,
@@ -12,10 +12,10 @@ import {
   FIELD_CSS,
   FIELD_VARS,
   type Suggestion,
-} from "./InvoiceShared";
-import { formatMoney, round2 } from "../shared/money.ts";
-import { useStableCallback } from "../shared/useStableCallback.ts";
-import { invoiceTotal, rawTotal, totalWeight } from "../shared/invoiceMath.ts";
+} from "../../components/InvoiceShared";
+import { formatMoney, round2 } from "../../shared/money.ts";
+import { useStableCallback } from "../../shared/useStableCallback.ts";
+import { invoiceTotal, rawTotal, totalWeight } from "../../shared/invoiceMath.ts";
 import { InvoiceLineEntry } from "./InvoiceLineEntry";
 
 // ─── InvoiceForm ──────────────────────────────────────────────────────────────
