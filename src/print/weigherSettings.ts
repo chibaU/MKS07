@@ -8,7 +8,7 @@ import {
   normalizeWeigher,
   type WeigherInfo,
 } from "../print/weigher.ts";
-import { settingsService } from "../data/invoices/invoiceService";
+import { settingsService } from "../data/settings";
 
 export async function loadWeigherInfo(): Promise<WeigherInfo> {
   const [name, phone1, phone2] = await Promise.all([

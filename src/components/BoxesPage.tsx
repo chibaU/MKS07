@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
-import { boxService, invoiceService, type Box } from "../data/invoices/invoiceService";
+import { boxService, type Box } from "../data/boxes";
+import { invoiceService } from "../data/invoices/invoiceService";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },

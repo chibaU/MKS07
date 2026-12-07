@@ -6,7 +6,7 @@
 
 import { parsePrintMode } from "../print/behavior.ts";
 import type { PrintBehavior, PrintMode } from "../print/types.ts";
-import { SETTINGS_KEY_PRINTER_NAME, settingsService } from "../data/invoices/invoiceService";
+import { SETTINGS_KEY_PRINTER_NAME, settingsService } from "../data/settings";
 
 /** 'dialog' | 'direct' — غيابه أو فساده يعني أن الإعداد الافتراضي (print.config.ts) هو الحاكم. */
 export const SETTINGS_KEY_PRINT_MODE = "print_mode";

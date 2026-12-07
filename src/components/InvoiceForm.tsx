@@ -1,12 +1,10 @@
 import { useMemo, useCallback, useState, useEffect, useRef, memo, type CSSProperties } from "react";
 import { Trash2, Copy, Printer, X, Store } from "lucide-react";
 import type { Draft, DraftBox, DraftRow } from "./invoice";
-import {
-  type Merchant,
-  type Product,
-  invoiceService,
-  StaleReferenceError,
-} from "../data/invoices/invoiceService";
+import { invoiceService } from "../data/invoices/invoiceService";
+import { StaleReferenceError } from "../data/invoices/references";
+import type { Merchant } from "../data/merchants";
+import type { Product } from "../data/products";
 import {
   formStyles as c,
   Autocomplete,

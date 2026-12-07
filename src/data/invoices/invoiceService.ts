@@ -1,50 +1,10 @@
-import Database, { type QueryResult } from '@tauri-apps/plugin-sql';
+import { type QueryResult } from '@tauri-apps/plugin-sql';
+import { executeInTransaction, requireLastInsertId, runExclusive, type RawDatabaseConnection } from '../connection';
+import { assertBoxesExist, assertMerchantExists } from './references';
+import { deriveYearMonth, withInvoiceNumberRetry } from './numbering';
 
 type NullableString = string | null;
 type NullableNumber = number | null;
-type RawDatabaseConnection = Awaited<ReturnType<typeof Database.load>>;
-
-export interface Setting {
-  key: string;
-  value: string;
-}
-
-// ── ميزة تفعيل الجهاز (راجع AI_CONTEXT.md القسم 9) ──
-// device_id هذا الجهاز تحديداً يُخزَّن كسطر عادي في settings (لا عمود/جدول
-// خاص به) لأنه بيانات فردية بسيطة تماماً كبيانات صاحب المؤسسة الموجودة أصلاً
-// في نفس الجدول. trusted_devices (أدناه) منفصل تماماً: يحمل فقط قائمة
-// معرّفات الأجهزة المسموح لها بالعمل، لا أي بيانات عن الجهاز الحالي بعينه.
-const SETTINGS_KEY_DEVICE_ID = 'device_id';
-
-// ── طباعة الفاتورة (راجع PRINTING.md) ──
-// اسم الطابعة التي يختارها المستخدم من صفحة الإعدادات (بطاقة «طريقة الطباعة»،
-// وضع «طباعة مباشرة») ويُمرَّر كما حُفظ إلى أمر print_webview. قيمة فارغة/غائبة
-// تعني «طابعة ويندوز الافتراضية».
-export const SETTINGS_KEY_PRINTER_NAME = 'invoice_printer_name';
-
-export interface TrustedDevice {
-  device_id: string;
-  activated_at: string;
-}
-
-export interface Merchant {
-  id: number;
-  name: string;
-  address: NullableString;
-  phone: NullableString;
-  created_at: NullableString;
-}
-
-export interface Product {
-  id: number;
-  name: string;
-}
-
-export interface Box {
-  id: number;
-  name: string;
-  weight: number;
-}
 
 export interface Invoice {
   id: number;
@@ -166,33 +126,6 @@ interface InvoiceDetailBoxRow extends InvoiceDetailBox {
   box_weight: number;
 }
 
-// خطأ مخصص يُرفَع فقط حين يشير مرجع (تاجر أو صندوق) اخترته الواجهة من لقطة
-// محلية (draft.merchantId أو draft.boxes) إلى صف لم يعد موجوداً فعلياً في
-// القاعدة وقت الكتابة — أي حُذف من صفحة التجار/الصناديق بعد أن أُخذت اللقطة
-// وقبل أن يُستخدَم في إدراج/تعديل فعلي. صنف منفصل (لا Error عادي) كي تستطيع
-// الواجهة تمييزه بأمان عن أي خطأ تقني آخر (اتصال، IPC...) وتعرض رسالته
-// مباشرة للمستخدم بدل رسالة عامة، لأن رسالته مصمَّمة لتكون مفهومة له مباشرة.
-export class StaleReferenceError extends Error {}
-
-const DB_PATH = 'sqlite:mks.db';
-
-let dbPromise: Promise<RawDatabaseConnection> | null = null;
-
-// ⚠️ قرار معماري متعمد: PRAGMA foreign_keys غير مفعَّل عمداً على هذا الاتصال.
-// SQLite لا يفرض قيود المفاتيح الأجنبية افتراضياً إلا بتفعيل هذا الـ pragma
-// صراحة لكل اتصال. تفعيله الآن — دون تعديل ON DELETE CASCADE الحالي على
-// invoices.merchant_id (مُعرَّف منذ migration نسخة 1 في lib.rs) — سيجعل أي حذف
-// خاطئ لتاجر (لو تجاوز فحص invoiceService.merchantHasInvoices بالخطأ) يحذف
-// صامتاً كل فواتير ذلك التاجر عبر الـ CASCADE، بدل رفض العملية بخطأ واضح
-// قابل للاكتشاف. تصحيح هذا يتطلب أولاً تغيير ON DELETE CASCADE إلى ما يعادل
-// RESTRICT، وهو تعديل على قيد جدول قائم يستلزم إعادة بناء الجدول بالكامل في
-// SQLite — خارج نطاق هذا الجزء. الحماية الوحيدة الفعلية حالياً من حذف تاجر
-// له فواتير هي invoiceService.merchantHasInvoices() على مستوى التطبيق.
-async function loadRawDb(): Promise<RawDatabaseConnection> {
-  dbPromise ??= Database.load(DB_PATH);
-  return await dbPromise;
-}
-
 // ── حصرية إلزامية على مستوى "الوحدة المنطقية الكاملة" (يحل خطأ "cannot
 // rollback - no transaction is active" عند إدراج بند فاتورة) ──
 // tauri-plugin-sql (v2.4.0) يفتح connection pool حقيقي متعدد الاتصالات من جهة
@@ -220,73 +153,12 @@ async function loadRawDb(): Promise<RawDatabaseConnection> {
 // مباشرة، لا عبر استدعاء جديد لـ runExclusive. كل دالة مُصدَّرة في هذا الملف
 // تستدعي runExclusive مرة واحدة بالضبط على مستواها الأعلى (باستثناء الحلقات
 // التي تستدعي دوالاً أخرى مُصدَّرة بالتتابع، مثل getOpenInvoices).
-let dbQueue: Promise<unknown> = Promise.resolve();
-
-function runExclusive<T>(
-  work: (raw: RawDatabaseConnection) => Promise<T>
-): Promise<T> {
-  const task = () => loadRawDb().then(work);
-  const result = dbQueue.then(task, task);
-  // نلتقط الخطأ هنا فقط لمنع Unhandled Promise Rejection على سلسلة الطابور
-  // الداخلية؛ الخطأ الحقيقي يصل كاملاً للمستدعي عبر `result` نفسها أدناه.
-  dbQueue = result.then(
-    () => undefined,
-    () => undefined
-  );
-  return result;
-}
-
-function requireLastInsertId(result: QueryResult, entityName: string): number {
-  if (typeof result.lastInsertId !== 'number') {
-    throw new Error(`Failed to read inserted ${entityName} id.`);
-  }
-
-  return result.lastInsertId;
-}
-
 // تُنفَّذ العمليات المركبة تحت runExclusive كي لا تتداخل طلبات الواجهة.
 // لا تدعم @tauri-apps/plugin-sql معاملة موزَّعة على استدعاءات IPC متتالية:
 // كل execute/select قد يستعير اتصالاً مختلفاً من pool، لذا BEGIN/COMMIT هنا
 // كانا يتركان إنشاء الفاتورة يفشل. الذرية الحقيقية عبر هذا الـ plugin تتطلب
 // Rust command يحتفظ بالاتصال؛ إلى أن توجد تلك الحاجة، نستخدم تسلسلاً حصرياً
 // ونضع جميع فحوصات المراجع قبل أول كتابة.
-async function executeInTransaction<T>(
-  _raw: RawDatabaseConnection,
-  operation: () => Promise<T>
-): Promise<T> {
-  return await operation();
-}
-
-// اشتقاق year/month من نص تاريخ بصيغة YYYY-MM-DD (نفس الصيغة التي يُنتجها
-// `new Date().toISOString().split("T")[0]` في HomePage.tsx). يُقسَّم النص
-// مباشرة بدل تمريره إلى `new Date(...)` لتفادي أي انزياح محتمل بسبب المنطقة
-// الزمنية المحلية — المصدر دائماً هو نص invoice_date نفسه، لا ساعة النظام.
-function deriveYearMonth(dateStr: string): { year: number; month: number } {
-  const [yearPart, monthPart] = dateStr.split('-');
-  return {
-    year: Number(yearPart),
-    month: Number(monthPart)
-  };
-}
-
-// صيغة العرض: {YY}{MM}-{merchantId}-{counter} — الفاصل إلزامي لتفادي الغموض
-// البصري عند تعدد الأرقام (القسم 3 من مهمة هذا الجزء).
-function formatInvoiceNumber(
-  year: number,
-  month: number,
-  merchantId: number,
-  counter: number
-): string {
-  const yy = String(year % 100).padStart(2, '0');
-  const mm = String(month).padStart(2, '0');
-  return `${yy}${mm}-${merchantId}-${counter}`;
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.includes('UNIQUE constraint failed');
-}
-
 // تُستدعى دوماً من داخل عمل مُجدوَل عبر runExclusive بالفعل — لا تحجز
 // حصرية خاصة بها (راجع التعليق أعلى runExclusive). خوارزمية توليد رقم فاتورة
 // فريد بحلقة إعادة محاولة (حتى 5 محاولات)، مشتركة بين createInvoiceWithFirstDetail
@@ -297,42 +169,6 @@ function isUniqueConstraintError(error: unknown): boolean {
 // محاولة. حلقة إعادة المحاولة بأكملها تبقى تحت نفس استدعاء runExclusive
 // الواحد الذي استدعى هذه الدالة (لا حصرية منفصلة لكل محاولة) — فلا يمكن لأي
 // معاملة ترقيم أخرى أن تتداخل بين محاولاتها.
-async function withInvoiceNumberRetry<T>(
-  raw: RawDatabaseConnection,
-  merchantId: number,
-  year: number,
-  month: number,
-  performWrite: (nextCounter: number, invoiceNumber: string) => Promise<T>
-): Promise<T> {
-  const MAX_ATTEMPTS = 5;
-
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    try {
-      const counterRows = await raw.select<{ next_counter: number }[]>(
-        `SELECT COALESCE(MAX(number_counter), 0) + 1 AS next_counter
-         FROM invoices
-         WHERE number_merchant_id = $1 AND number_year = $2 AND number_month = $3`,
-        [merchantId, year, month]
-      );
-      const nextCounter = counterRows[0]?.next_counter ?? 1;
-      const invoiceNumber = formatInvoiceNumber(year, month, merchantId, nextCounter);
-
-      const result = await performWrite(nextCounter, invoiceNumber);
-
-      return result;
-    } catch (error: unknown) {
-      if (!isUniqueConstraintError(error)) {
-        throw error;
-      }
-      // تعارض UNIQUE على تركيبة الترقيم (مثلاً تبويبان بنفس التاجر يُدرَج
-      // فيهما أول بند بفارق زمني قصير جداً) — أعد المحاولة من رأس الحلقة،
-      // سيُعاد حساب nextCounter من جديد ضمن معاملة جديدة.
-    }
-  }
-
-  throw new Error('تعذر توليد رقم فاتورة فريد، حاول مرة أخرى');
-}
-
 // تُستدعى دوماً من داخل عمل مُجدوَل عبر runExclusive بالفعل — لا تحجز
 // حصرية خاصة بها (راجع التعليق أعلى runExclusive). جلب تفاصيل الفاتورة
 // الكاملة (البنود + صناديق كل بند) — مستخرجة من داخل getInvoiceFullDetails
@@ -385,224 +221,6 @@ async function fetchInvoiceDetailsFull(
       }))
   }));
 }
-
-// ── الحماية المضادة لثغرة "مرجع محذوف أثناء وجود تبويب مفتوح" ──
-// السبب الجذري: draft.merchantId يُؤخَذ من قائمة merchants حيّة نسبياً، لكن
-// draft.boxes هي لقطة مجمَّدة بالكامل عند فتح/تصفير التبويب (makeDraft/
-// draftFromInvoice في InvoiceManager.tsx) ولا ترتبط حيّاً بجدول boxes بعد
-// ذلك؛ وفي الحالتين، الفاصل الزمني بين اختيار المرجع في الواجهة وتنفيذ
-// الإدراج الفعلي قد يتسع كفاية ليُحذَف المرجع من DB في الأثناء (صندوق حُذف من
-// BoxesPage، أو تاجر حُذف من MerchantsPage قبل أن يُستخدَم في أي فاتورة محفوظة
-// فعلياً — merchantHasInvoices لا يمنع حذفه في هذه الحالة). بما أن
-// PRAGMA foreign_keys معطَّل عمداً (تعليق القسم 4.1 أعلى loadRawDb)، القاعدة
-// نفسها لن ترفض إدراجاً كهذا، وسينتج عنه صف orphan في invoice_detail_boxes أو
-// invoices.merchant_id يختفي بصمت من أي عرض لاحق (INNER JOIN مع boxes/
-// merchants). الحل: تحقّق صريح من وجود كل مرجع فعلياً، داخل نفس المعاملة التي
-// تُنفِّذ الكتابة (لا قبلها بحصرية منفصلة، تفادياً لأي فجوة زمنية جديدة)، قبل
-// أي INSERT/UPDATE يعتمد عليه. فشل التحقق يرفع StaleReferenceError، فتُلغى
-// المعاملة بالكامل (ROLLBACK) ولا يُكتَب أي شيء — لا حاجة لأي تغيير في طريقة
-// بناء draft.boxes أو مزامنتها الحيّة، هذا هو الحل الأقل تعقيداً والآمن دائماً
-// بصرف النظر عن أي تأخّر لاحق في أي لقطة محلية أخرى مستقبلاً.
-
-// تُستدعى دوماً من داخل عمل مُجدوَل عبر runExclusive/executeInTransaction
-// بالفعل — لا تحجز حصرية أو معاملة خاصة بها.
-async function assertMerchantExists(
-  raw: RawDatabaseConnection,
-  merchantId: number
-): Promise<void> {
-  const rows = await raw.select<{ id: number }[]>(
-    'SELECT id FROM merchants WHERE id = $1 LIMIT 1',
-    [merchantId]
-  );
-  if (rows.length === 0) {
-    throw new StaleReferenceError(
-      'التاجر المحدَّد لم يعد موجوداً في النظام (رُبما حُذف للتو) — يرجى اختيار تاجر آخر والمحاولة من جديد.'
-    );
-  }
-}
-
-// نفس الفكرة لكل الصناديق المرجعية دفعة واحدة (استعلام IN وحيد بدل استعلام
-// منفصل لكل box_id) — يتحقق من وجود الصفوف فقط.
-async function assertBoxesExist(
-  raw: RawDatabaseConnection,
-  boxIds: number[]
-): Promise<void> {
-  const uniqueIds = [...new Set(boxIds)];
-  if (uniqueIds.length === 0) return;
-
-  const placeholders = uniqueIds.map((_, i) => `$${i + 1}`).join(', ');
-  const rows = await raw.select<{ id: number }[]>(
-    `SELECT id FROM boxes WHERE id IN (${placeholders})`,
-    uniqueIds
-  );
-
-  if (rows.length !== uniqueIds.length) {
-    throw new StaleReferenceError(
-      'أحد الصناديق المستخدَمة في هذا البند لم يعد موجوداً في النظام (رُبما حُذف للتو) — يرجى تحديث الصفحة وإعادة اختيار الصناديق.'
-    );
-  }
-}
-
-export const settingsService = {
-  async get(key: string): Promise<string | null> {
-    return await runExclusive(async (raw) => {
-      const rows = await raw.select<Setting[]>(
-        'SELECT key, value FROM settings WHERE key = $1 LIMIT 1',
-        [key]
-      );
-
-      return rows[0]?.value ?? null;
-    });
-  },
-
-  async update(key: string, value: string): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute(
-        'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        [key, value]
-      )
-    );
-  }
-};
-
-// ── ميزة تفعيل الجهاز (راجع AI_CONTEXT.md القسم 9) ──
-// كود التحقق من كود التفعيل السري نفسه (verify_activation_code) موجود فقط
-// في Rust (src-tauri/src/activation.rs) عمداً — هذه الخدمة لا تتحقق من أي
-// كود، فقط تدير معرّف الجهاز وقائمة الموثوقين محلياً بعد أن يُتحقَّق من
-// الكود من جهة Rust.
-export const activationService = {
-  // يولّد معرّف جهاز عشوائياً (UUID) مرة واحدة فقط ويثبته دائماً في settings،
-  // أو يعيد نفس القيمة المولَّدة سابقاً إن كانت موجودة أصلاً. لا يتغيّر هذا
-  // المعرّف بعد أول توليد له طوال عمر ملف mks.db هذا.
-  async getOrCreateDeviceId(): Promise<string> {
-    const existing = await settingsService.get(SETTINGS_KEY_DEVICE_ID);
-    if (existing) return existing;
-
-    const generated = crypto.randomUUID();
-    await settingsService.update(SETTINGS_KEY_DEVICE_ID, generated);
-    return generated;
-  },
-
-  async isDeviceTrusted(deviceId: string): Promise<boolean> {
-    return await runExclusive(async (raw) => {
-      const rows = await raw.select<{ device_id: string }[]>(
-        'SELECT device_id FROM trusted_devices WHERE device_id = $1 LIMIT 1',
-        [deviceId]
-      );
-      return rows.length > 0;
-    });
-  },
-
-  // تُستدعى فقط بعد نجاح verify_activation_code من جهة Rust. INSERT OR
-  // IGNORE بدل INSERT عادي: استدعاء مزدوج غير متوقَّع (مثلاً StrictMode في
-  // التطوير) لا يجب أن يفشل بخطأ UNIQUE.
-  async trustDevice(deviceId: string): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute(
-        'INSERT OR IGNORE INTO trusted_devices (device_id, activated_at) VALUES ($1, $2)',
-        [deviceId, new Date().toISOString()]
-      )
-    );
-  }
-};
-
-export const merchantService = {
-  async getAll(): Promise<Merchant[]> {
-    return await runExclusive((raw) =>
-      raw.select<Merchant[]>(
-        'SELECT id, name, address, phone, created_at FROM merchants ORDER BY name ASC'
-      )
-    );
-  },
-
-  async create(
-    name: string,
-    address: NullableString,
-    phone: NullableString
-  ): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute(
-        'INSERT INTO merchants (name, address, phone) VALUES ($1, $2, $3)',
-        [name, address, phone]
-      )
-    );
-  },
-
-  async update(
-    id: number,
-    name: string,
-    address: NullableString,
-    phone: NullableString
-  ): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute(
-        'UPDATE merchants SET name = $1, address = $2, phone = $3 WHERE id = $4',
-        [name, address, phone, id]
-      )
-    );
-  },
-
-  async delete(id: number): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('DELETE FROM merchants WHERE id = $1', [id])
-    );
-  }
-};
-
-export const productService = {
-  async getAll(): Promise<Product[]> {
-    return await runExclusive((raw) =>
-      raw.select<Product[]>('SELECT id, name FROM products ORDER BY name ASC')
-    );
-  },
-
-  async create(name: string): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('INSERT INTO products (name) VALUES ($1)', [name])
-    );
-  },
-
-  async update(id: number, name: string): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('UPDATE products SET name = $1 WHERE id = $2', [name, id])
-    );
-  },
-
-  async delete(id: number): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('DELETE FROM products WHERE id = $1', [id])
-    );
-  }
-};
-
-export const boxService = {
-  async getAll(): Promise<Box[]> {
-    return await runExclusive((raw) =>
-      raw.select<Box[]>('SELECT id, name, weight FROM boxes ORDER BY name ASC')
-    );
-  },
-
-  async create(name: string, weight: number): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('INSERT INTO boxes (name, weight) VALUES ($1, $2)', [name, weight])
-    );
-  },
-
-  async update(id: number, name: string, weight: number): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute(
-        'UPDATE boxes SET name = $1, weight = $2 WHERE id = $3',
-        [name, weight, id]
-      )
-    );
-  },
-
-  async delete(id: number): Promise<QueryResult> {
-    return await runExclusive((raw) =>
-      raw.execute('DELETE FROM boxes WHERE id = $1', [id])
-    );
-  }
-};
 
 export const invoiceService = {
   // ── دورة حياة الفاتورة + الترقيم المجمَّد (القسم 3 و5.2 من مهمة هذا الجزء) ──

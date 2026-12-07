@@ -2,7 +2,8 @@
 import { useMemo, useCallback, useState, memo, type CSSProperties } from "react";
 import { Plus, Tag, Scale, Banknote } from "lucide-react";
 import type { DraftBox, DraftRow } from "./invoice";
-import { StaleReferenceError, type Product } from "../data/invoices/invoiceService";
+import { StaleReferenceError } from "../data/invoices/references";
+import type { Product } from "../data/products";
 import {
   formStyles as c,
   FieldLabel,
