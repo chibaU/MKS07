@@ -10,8 +10,9 @@ import { boxService, type Box } from "../data/boxes";
 import { invoiceService } from "../data/invoices/invoiceService";
 import { merchantService, type Merchant } from "../data/merchants";
 import { productService, type Product } from "../data/products";
-import { makeDraft, draftFromInvoice, newDraftId } from "../features/home/lib/draftFactory";
+import { makeDraft, newDraftId } from "../features/home/lib/draftFactory";
 import type { Draft } from "../features/home/lib/draft";
+import { loadInvoiceAsDraft, restoreOpenDrafts } from "../features/home/draftLoaders";
 
 const SIDEBAR_WIDTH = 240;
 export default function App() {
@@ -54,20 +55,8 @@ export default function App() {
         // ── استرجاع تلقائي عند إعادة التشغيل (القسم 3 نقطة 3) ──
         // كل فاتورة is_open=1 تُفتَح من جديد بنفس حالتها، كل منها في تبويبها
         // الخاص. الفواتير القديمة بلا رقم بعد تُرقَّم كسولاً قبل التحويل.
-        const openInvoices = await invoiceService.getOpenInvoices();
-
-        const numberedInvoices = await Promise.all(
-          openInvoices.map(async (invoice) => {
-            if (invoice.invoice_number !== null) return invoice;
-            const numbered = await invoiceService.ensureInvoiceNumbered(invoice.id);
-            return { ...invoice, invoice_number: numbered.invoiceNumber };
-          }),
-        );
-
-        if (numberedInvoices.length > 0) {
-          const restoredDrafts = numberedInvoices.map((invoice) =>
-            draftFromInvoice(invoice, allBoxes),
-          );
+        const restoredDrafts = await restoreOpenDrafts(allBoxes);
+        if (restoredDrafts.length > 0) {
           setDrafts(restoredDrafts);
           setActiveId(restoredDrafts[0].id);
         } else {
@@ -139,19 +128,8 @@ export default function App() {
     }
 
     try {
-      // نقطة 12: إعادة فتح فاتورة مغلقة تتحول فوراً إلى is_open=1 عند التحميل
-      await invoiceService.setOpenState(invoiceId, 1);
-
-      const invoice = await invoiceService.getInvoiceFullDetails(invoiceId);
-      if (!invoice) return;
-
-      let finalInvoice = invoice;
-      if (invoice.invoice_number === null) {
-        const numbered = await invoiceService.ensureInvoiceNumbered(invoice.id);
-        finalInvoice = { ...invoice, invoice_number: numbered.invoiceNumber };
-      }
-
-      const newDraft = draftFromInvoice(finalInvoice, realBoxes);
+      const newDraft = await loadInvoiceAsDraft(invoiceId, realBoxes);
+      if (!newDraft) return;
       setDrafts((prev) => [...prev, newDraft]);
       setActiveId(newDraft.id);
       setActivePage("home");
