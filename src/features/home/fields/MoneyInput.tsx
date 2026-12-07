@@ -1,0 +1,11 @@
+import type { ChangeEvent, ClipboardEvent } from "react";
+import { caretForDigitCount, groupThousands, parseMoneyInput, toLatinDigits, wholeDinarsFromText } from "../../../shared/money.ts";
+import { formStyles } from "./fieldStyles";
+
+interface MoneyInputProps { value: string; onChange: (digits: string) => void; placeholder?: string; }
+export function MoneyInput({ value, onChange, placeholder = "0" }: MoneyInputProps) {
+  const commit = (el: HTMLInputElement, digits: string, digitsLeft: number) => { const formatted = groupThousands(digits); if (el.value !== formatted) el.value = formatted; el.setSelectionRange(caretForDigitCount(formatted, digitsLeft), caretForDigitCount(formatted, digitsLeft)); if (digits !== value) onChange(digits); };
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => { const el = e.currentTarget; const { digits, digitsLeftOfCaret } = parseMoneyInput(el.value, el.selectionStart ?? el.value.length); commit(el, digits, digitsLeftOfCaret); };
+  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => { e.preventDefault(); const pasted = wholeDinarsFromText(e.clipboardData.getData("text")); if (!pasted) return; const el = e.currentTarget; const start = el.selectionStart ?? el.value.length; const end = el.selectionEnd ?? start; const countDigits = (text: string) => toLatinDigits(text).replace(/\D/g, "").length; const left = countDigits(el.value.slice(0, start)); const right = countDigits(el.value.slice(end)); const merged = value.slice(0, left) + pasted + (right > 0 ? value.slice(value.length - right) : ""); const { digits, digitsLeftOfCaret } = parseMoneyInput(merged, left + pasted.length); commit(el, digits, digitsLeftOfCaret); };
+  return <div style={{ position: "relative", width: "100%" }}><input type="text" inputMode="numeric" autoComplete="off" value={groupThousands(value)} placeholder={placeholder} onChange={handleChange} onPaste={handlePaste} onDrop={(e) => e.preventDefault()} style={{ ...formStyles.input, direction: "ltr", textAlign: "right", paddingRight: "50px" }} /><span aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, right: "16px", display: "flex", alignItems: "center", direction: "ltr", color: "#475569", fontSize: "17px", fontWeight: 600, fontFamily: "'Cairo', sans-serif", pointerEvents: "none", userSelect: "none" }}>,00</span></div>;
+}

@@ -5,14 +5,9 @@ import { invoiceService } from "../../data/invoices/invoiceService";
 import { StaleReferenceError } from "../../data/invoices/references";
 import type { Merchant } from "../../data/merchants";
 import type { Product } from "../../data/products";
-import {
-  formStyles as c,
-  Autocomplete,
-  FieldLabel,
-  FIELD_CSS,
-  FIELD_VARS,
-  type Suggestion,
-} from "../../components/InvoiceShared";
+import { Autocomplete, type Suggestion } from "./fields/Autocomplete";
+import { FieldLabel } from "./fields/FieldLabel";
+import { FIELD_CSS, FIELD_VARS, formStyles as c } from "./fields/fieldStyles";
 import { formatMoney } from "../../shared/money.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
 import { invoiceTotal, rawTotal, totalWeight } from "../../shared/invoiceMath.ts";

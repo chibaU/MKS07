@@ -4,15 +4,10 @@ import { Plus, Tag, Scale, Banknote } from "lucide-react";
 import type { DraftBox, DraftRow } from "./lib/draft";
 import { StaleReferenceError } from "../../data/invoices/references";
 import type { Product } from "../../data/products";
-import {
-  formStyles as c,
-  FieldLabel,
-  FIELD_CSS,
-  FIELD_VARS,
-  Autocomplete,
-  MoneyInput,
-  type Suggestion,
-} from "../../components/InvoiceShared";
+import { Autocomplete, type Suggestion } from "./fields/Autocomplete";
+import { FieldLabel } from "./fields/FieldLabel";
+import { MoneyInput } from "./fields/MoneyInput";
+import { FIELD_CSS, FIELD_VARS, formStyles as c } from "./fields/fieldStyles";
 import { round2 } from "../../shared/money.ts";
 import { safeEvaluateExpression } from "../../shared/safeExpression.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
