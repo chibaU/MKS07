@@ -11,11 +11,8 @@ import {
   Pencil,
   Printer,
 } from "lucide-react";
-import {
-  invoiceService,
-  type InvoiceWithMerchant,
-  type InvoiceFullDetails,
-} from "../../data/invoices/invoiceService";
+import { invoiceService } from "../../data/invoices/invoiceService";
+import type { InvoiceFullDetails, InvoiceWithMerchant } from "../../data/invoices/types";
 import { printInvoice } from "../../print/printInvoice";
 import { formatMoney } from "../../shared/money.ts";
 

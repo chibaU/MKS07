@@ -13,7 +13,8 @@
 // يجب مراجعته (راجع PRINTING.md).
 // ============================================================================
 
-import { invoiceService, type InvoiceFullDetails } from "../data/invoices/invoiceService";
+import { invoiceService } from "../data/invoices/invoiceService";
+import type { InvoiceFullDetails } from "../data/invoices/types";
 import { formatMoney } from "../shared/money.ts";
 import { invoiceTotal, totalWeight } from "../shared/invoiceMath.ts";
 import { calculateRepeatedProductSummaries, type RepeatedProductSummary } from "./repeatedProductsSummary";

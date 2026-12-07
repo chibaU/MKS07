@@ -2,110 +2,7 @@ import { type QueryResult } from '@tauri-apps/plugin-sql';
 import { executeInTransaction, requireLastInsertId, runExclusive, type RawDatabaseConnection } from '../connection';
 import { assertBoxesExist, assertMerchantExists } from './references';
 import { deriveYearMonth, withInvoiceNumberRetry } from './numbering';
-
-type NullableString = string | null;
-type NullableNumber = number | null;
-
-export interface Invoice {
-  id: number;
-  merchant_id: NullableNumber;
-  invoice_date: NullableString;
-  total_amount: number;
-  // ── دورة حياة الفاتورة + الترقيم المجمَّد (راجع AI_CONTEXT.md والمهمة
-  // المرجعية لهذا الجزء) — أعمدة migration نسخة 2 في lib.rs. تبقى NULL/0
-  // للفواتير القديمة إلى أن تُعالَج (is_open) أو تُرقَّم كسولاً (باقي الحقول).
-  is_open: number;
-  invoice_number: NullableString;
-  number_year: NullableNumber;
-  number_month: NullableNumber;
-  number_merchant_id: NullableNumber;
-  number_counter: NullableNumber;
-}
-
-export interface InvoiceDetail {
-  id: number;
-  invoice_id: number;
-  product_name: string;
-  quantity: number;
-  price: number;
-  subtotal: number;
-}
-
-export interface InvoiceDetailBox {
-  invoice_detail_id: number;
-  box_id: number;
-  box_count: number;
-}
-
-export interface CreateInvoiceDetailBox {
-  box_id: number;
-  box_count: number;
-}
-
-export interface CreateInvoiceDetail {
-  product_name: string;       // Elاسم المكتوب مباشرة في حقل الإدخال
-  quantity: number;
-  price: number;
-  subtotal: number;
-  boxes: CreateInvoiceDetailBox[];
-}
-
-export interface InvoiceWithMerchant extends Invoice {
-  merchant_name: NullableString;
-  // هاتف التاجر وعنوانه (يُجلبان بنفس LEFT JOIN مع merchants) — تحتاجهما ترويسة
-  // الفاتورة المطبوعة.
-  merchant_phone: NullableString;
-  merchant_address: NullableString;
-}
-
-export interface InvoiceDetailBoxFull extends InvoiceDetailBox {
-  box_name: string;
-  box_weight: number;
-}
-
-export interface InvoiceDetailFull extends InvoiceDetail {
-  boxes: InvoiceDetailBoxFull[];
-}
-
-export interface InvoiceFullDetails extends InvoiceWithMerchant {
-  details: InvoiceDetailFull[];
-}
-
-export interface SearchInvoicesOptions {
-  search: string;
-  limit: number;
-  offset: number;
-  // نطاق تاريخ اختياري (شامل للطرفين)، بصيغة YYYY-MM-DD — نفس صيغة تخزين
-  // invoice_date (راجع deriveYearMonth أدناه)، فتصح المقارنة النصية المباشرة
-  // بلا تحويل. undefined أو "" يعني "بلا حد" لهذا الطرف تحديداً.
-  dateFrom?: string;
-  dateTo?: string;
-}
-
-export interface SearchInvoicesResult {
-  items: InvoiceWithMerchant[];
-  totalCount: number;
-}
-
-// نتيجة إنشاء فاتورة جديدة مع أول بند فيها — detailId هو الـ id الحقيقي لصف
-// invoice_details المُدرَج (لا أي صف آخر أُدرِج بعده ضمن نفس المعاملة).
-export interface CreateInvoiceWithFirstDetailResult {
-  invoiceId: number;
-  invoiceNumber: string;
-  year: number;
-  month: number;
-  counter: number;
-  detailId: number;
-}
-
-// نتيجة الترقيم (سواء وُجد الرقم مسبقاً أو تم توليده الآن كسولاً).
-export interface EnsureInvoiceNumberedResult {
-  invoiceNumber: string;
-  year: number;
-  month: number;
-  counter: number;
-  merchantId: number;
-}
+import type { ArchivePruneResult, CreateInvoiceDetail, CreateInvoiceWithFirstDetailResult, EnsureInvoiceNumberedResult, InvoiceDetail, InvoiceDetailBox, InvoiceDetailBoxFull, InvoiceDetailFull, InvoiceFullDetails, InvoiceWithMerchant, NullableNumber, NullableString, SearchInvoicesOptions, SearchInvoicesResult } from './types.ts';
 
 // ── صيانة الأرشيف الصامتة (AI_CONTEXT.md القسم 6.8) ──
 // عتبة إجمالي الفواتير (مفتوحة + مغلقة) التي يُفعَّل التنظيف عند تجاوزها، وحجم
@@ -113,10 +10,6 @@ export interface EnsureInvoiceNumberedResult {
 const ARCHIVE_PRUNE_THRESHOLD = 2000;
 const ARCHIVE_PRUNE_BATCH = 500;
 
-export interface ArchivePruneResult {
-  deleted: number;    // عدد الفواتير المحذوفة فعلياً (0 = لم يتحقق شرط التنظيف)
-  vacuumed: boolean;  // هل نجح VACUUM بعد الحذف (فشله لا يُبطل الحذف المُثبَّت)
-}
 
 type InvoiceDetailRow = InvoiceDetail;
 

@@ -1,5 +1,5 @@
 import type { Box } from "../../../data/boxes";
-import type { InvoiceFullDetails } from "../../../data/invoices/invoiceService";
+import type { InvoiceFullDetails } from "../../../data/invoices/types";
 import type { Draft, DraftRow, DraftRowBox } from "./draft";
 
 // ── معرّفات مسودات الفواتير المحمَّلة من القاعدة ──
