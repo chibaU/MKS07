@@ -17,7 +17,6 @@ export function useRowSelection(rows: DraftRow[]) {
       const next = new Set([...previous].filter((id) => idSet.has(id)));
       return next.size === previous.size ? previous : next;
     });
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnchorRowId((previous) => previous !== null && !idSet.has(previous) ? null : previous);
   }, [rows]);
 

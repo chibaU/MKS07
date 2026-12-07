@@ -7,12 +7,13 @@ import type { Product } from "../../data/products";
 import { Autocomplete, type Suggestion } from "./fields/Autocomplete";
 import { FieldLabel } from "./fields/FieldLabel";
 import { MoneyInput } from "./fields/MoneyInput";
-import { FIELD_CSS, FIELD_VARS, formStyles as c } from "./fields/fieldStyles";
+import { FIELD_VARS, formStyles as c } from "./fields/fieldStyles";
 import { round2 } from "../../shared/money.ts";
 import { safeEvaluateExpression } from "../../shared/safeExpression.ts";
 import { useStableCallback } from "../../shared/useStableCallback.ts";
 import { clampBoxCount, evaluateBoxCountInput } from "./lib/boxCountInput.ts";
 import { emptyBoxesWeight, netWeightOf } from "./lib/weights.ts";
+import { LINE_ENTRY_CSS } from "./lineEntryCss";
 
 // ─── InvoiceLineEntry ────────────────────────────────────────────────────────
 // مكوّن "إضافة بند جديد" — يطبّق بالضبط نفس منطق الوزن/الصناديق الموصوف في
@@ -205,44 +206,6 @@ const BoxCard = memo(function BoxCard({
 // • الصناديق: 4 في السطر، و3 حين يضيق عرض العمود نفسه (container query لا عرض النافذة).
 // • الارتفاع: يتبع ارتفاع الشاشة بين 360 و600px (نحو 4 صفوف كاملة)؛ ما زاد يُمرَّر بالـ scroll.
 // • أقل من 1100px (النافذة كلها): يُكدَّس العمودان.
-const LINE_ENTRY_CSS = `
-  .le-row {
-    --le-action-h: 60px;  /* ارتفاع زر الإدراج وبطاقة وزن الصناديق الفارغة معاً */
-    --le-pad: 14px;       /* حشوة لوحة الصناديق */
-    --le-border: 1px;     /* حدّ لوحة الصناديق */
-    display: flex; align-items: stretch; gap: 24px;
-  }
-  /* الحشوة السفلية = حشوة اللوحة + حدّها، فيقع الزر على خط البطاقة نفسه */
-  .le-fields {
-    flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px;
-    padding-bottom: calc(var(--le-pad) + var(--le-border));
-  }
-  .le-boxes {
-    flex: 3 1 520px; min-width: 0; box-sizing: border-box;
-    display: flex; flex-direction: column; gap: 12px; padding: var(--le-pad);
-    background-color: #F8FAFC; border: var(--le-border) solid #E2E8F0; border-radius: 12px;
-  }
-  .le-box-scroll {
-    flex: 1 1 auto; min-height: 0;
-    max-height: clamp(360px, calc(100vh - 340px), 600px);
-    overflow-y: auto; margin: -2px; padding: 2px;
-    container-type: inline-size;
-  }
-  .le-box-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  @container (max-width: 480px) {
-    .le-box-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  @media (max-width: 1100px) {
-    .le-row { flex-direction: column; }
-    .le-fields, .le-boxes { flex: 0 0 auto; }
-    .le-fields { padding-bottom: 0; }
-  }
-  .le-box-input:focus { outline: 2px solid #2563EB; outline-offset: 1px; }
-  .le-box-card { transition: background-color .12s, border-color .12s; }
-  @media (prefers-reduced-motion: reduce) { .le-box-card { transition: none; } }
-  ${FIELD_CSS}
-`;
-
 const feedbackBase: CSSProperties = {
   padding: "12px 16px",
   borderRadius: "8px",
