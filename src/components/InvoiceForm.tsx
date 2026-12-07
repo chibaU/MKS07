@@ -9,15 +9,15 @@ import {
 } from "../services/db";
 import {
   formStyles as c,
-  round2,
-  formatMoney,
   Autocomplete,
   FieldLabel,
   FIELD_CSS,
   FIELD_VARS,
-  useStableCallback,
   type Suggestion,
 } from "./InvoiceShared";
+import { formatMoney, round2 } from "../shared/money.ts";
+import { useStableCallback } from "../shared/useStableCallback.ts";
+import { invoiceTotal, rawTotal, totalWeight } from "../shared/invoiceMath.ts";
 import { InvoiceLineEntry } from "./InvoiceLineEntry";
 
 // ─── InvoiceForm ──────────────────────────────────────────────────────────────
@@ -368,9 +368,7 @@ export function InvoiceForm({
     onChange({ isSavingLine: true });
     try {
       const remainingRows = draft.rows.filter((r) => r.id !== rowId);
-      const totalAmount = round2(
-        remainingRows.reduce((sum, r) => sum + r.weight * r.price, 0),
-      );
+      const totalAmount = invoiceTotal(remainingRows);
       await invoiceService.deleteDetailAndTouch(
         draft.invoiceId,
         rowId,
@@ -451,10 +449,7 @@ export function InvoiceForm({
     }
   });
 
-  const grandTotal = useMemo(
-    () => draft.rows.reduce((sum, r) => sum + r.weight * r.price, 0),
-    [draft.rows],
-  );
+  const grandTotal = useMemo(() => rawTotal(draft.rows), [draft.rows]);
 
   // إجمالي الوزن الصافي وعدد الصناديق الكلي — **نفس منطق buildPayload في print.ts
   // تماماً** (الوزن: round2 مرة واحدة على المجموع الخام، الصناديق: مجموع boxCount
@@ -465,11 +460,9 @@ export function InvoiceForm({
   // الاسم يأتي من لقطة البند نفسها (bs.name). مجموع أعداد boxTypes يساوي
   // totals.boxes دائماً. عرض فقط — لا يدخل في الطباعة ولا القاعدة.
   const totals = useMemo(() => {
-    let weight = 0;
     let boxes = 0;
     const perType = new Map<number, { id: number; name: string; count: number }>();
     for (const r of draft.rows) {
-      weight += r.weight;
       for (const bs of r.boxesSnapshot ?? []) {
         boxes += bs.boxCount;
         const existing = perType.get(bs.id);
@@ -487,7 +480,7 @@ export function InvoiceForm({
     const boxTypes = [...perType.values()].sort((a, b) =>
       a.name.localeCompare(b.name, "ar"),
     );
-    return { weight: round2(weight), boxes, boxTypes };
+    return { weight: totalWeight(draft.rows.map((r) => r.weight)), boxes, boxTypes };
   }, [draft.rows]);
 
   // ─── تحديد بنود الجدول (Select/Highlight) — ميزة عرض فقط، لا تُرسَل للقاعدة ولا للـ Draft ──
@@ -559,12 +552,7 @@ export function InvoiceForm({
   }, []);
 
   const selectedTotal = useMemo(
-    () =>
-      round2(
-        draft.rows
-          .filter((r) => selectedIds.has(r.id))
-          .reduce((sum, r) => sum + r.weight * r.price, 0),
-      ),
+    () => invoiceTotal(draft.rows.filter((r) => selectedIds.has(r.id))),
     [draft.rows, selectedIds],
   );
 

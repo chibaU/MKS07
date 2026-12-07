@@ -3,7 +3,9 @@ import { Plus, X } from "lucide-react";
 import type { Draft, DraftRow } from "./invoice";
 import { InvoiceForm } from "./InvoiceForm";
 import { makeDraft } from "./InvoiceManager";
-import { round2, useStableCallback } from "./InvoiceShared";
+import { round2 } from "../shared/money.ts";
+import { lineSubtotal, invoiceTotal } from "../shared/invoiceMath.ts";
+import { useStableCallback } from "../shared/useStableCallback.ts";
 import { invoiceService, type Merchant, type Product, type Box } from "../services/db";
 import { printInvoice } from "../services/print";
 
@@ -185,7 +187,7 @@ export function HomePage({
       product_name: row.product,
       quantity: round2(row.weight),
       price: round2(row.price),
-      subtotal: round2(row.weight * row.price),
+      subtotal: lineSubtotal(row.weight, row.price),
       boxes: row.boxesSnapshot.map((b) => ({ box_id: b.id, box_count: b.boxCount })),
     };
 
@@ -206,9 +208,7 @@ export function HomePage({
           isSavingLine: false,
         });
       } else {
-        const totalAmount = round2(
-          [...activeDraft.rows, row].reduce((sum, r) => sum + r.weight * r.price, 0),
-        );
+        const totalAmount = invoiceTotal([...activeDraft.rows, row]);
 
         const detailId = await invoiceService.appendDetail(
           activeDraft.invoiceId,

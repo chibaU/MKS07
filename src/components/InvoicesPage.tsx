@@ -17,7 +17,7 @@ import {
   type InvoiceFullDetails,
 } from "../services/db";
 import { printInvoice } from "../services/print";
-import { formatMoney } from "./InvoiceShared";
+import { formatMoney } from "../shared/money.ts";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },

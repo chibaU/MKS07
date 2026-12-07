@@ -14,7 +14,8 @@
 // ============================================================================
 
 import { invoiceService, type InvoiceFullDetails } from "./db";
-import { round2, formatMoney } from "../components/InvoiceShared";
+import { formatMoney } from "../shared/money.ts";
+import { invoiceTotal, totalWeight } from "../shared/invoiceMath.ts";
 import { calculateRepeatedProductSummaries, type RepeatedProductSummary } from "./repeatedProductsSummary";
 import { loadWeigherInfo } from "./weigherSettings";
 import { printDocument } from "../print";
@@ -50,10 +51,8 @@ function buildPayload(full: InvoiceFullDetails, includeRepeatedProductSummary: b
   // راجع HomePage.tsx) لحساب الإجمالي، لأن round2(مجموع مقرَّبات فردية) قد
   // يختلف عن round2(مجموع خام) في حالات نادرة بفروق تقريب — والمعيار الصريح
   // هنا مطابقة تامة لما ظهر على الشاشة عند الإغلاق، لا مجرد قيمة قريبة.
-  const grandTotal = round2(
-    full.details.reduce((sum, d) => sum + d.quantity * d.price, 0),
-  );
-  const totalWeight = round2(full.details.reduce((sum, d) => sum + d.quantity, 0));
+  const grandTotal = invoiceTotal(full.details.map((d) => ({ weight: d.quantity, price: d.price })));
+  const totalWeightValue = totalWeight(full.details.map((d) => d.quantity));
   const totalBoxes = full.details.reduce(
     (sum, d) => sum + d.boxes.reduce((s2, b) => s2 + b.box_count, 0),
     0,
@@ -88,7 +87,7 @@ function buildPayload(full: InvoiceFullDetails, includeRepeatedProductSummary: b
     merchantPhone: full.merchant_phone ?? "",
     merchantAddress: full.merchant_address ?? "",
     grandTotal: formatMoney(grandTotal),
-    totalWeight: totalWeight.toFixed(2),
+    totalWeight: totalWeightValue.toFixed(2),
     totalBoxes: String(totalBoxes),
     items,
     repeatedProductSummary,

@@ -8,13 +8,13 @@ import {
   FieldLabel,
   FIELD_CSS,
   FIELD_VARS,
-  round2,
   Autocomplete,
   MoneyInput,
-  useStableCallback,
   type Suggestion,
-  safeEvaluateExpression,
 } from "./InvoiceShared";
+import { round2 } from "../shared/money.ts";
+import { safeEvaluateExpression } from "../shared/safeExpression.ts";
+import { useStableCallback } from "../shared/useStableCallback.ts";
 
 // ─── InvoiceLineEntry ────────────────────────────────────────────────────────
 // مكوّن "إضافة بند جديد" — يطبّق بالضبط نفس منطق الوزن/الصناديق الموصوف في
