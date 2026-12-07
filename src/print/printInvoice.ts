@@ -13,14 +13,14 @@
 // يجب مراجعته (راجع PRINTING.md).
 // ============================================================================
 
-import { invoiceService, type InvoiceFullDetails } from "./db";
+import { invoiceService, type InvoiceFullDetails } from "../data/invoices/invoiceService";
 import { formatMoney } from "../shared/money.ts";
 import { invoiceTotal, totalWeight } from "../shared/invoiceMath.ts";
 import { calculateRepeatedProductSummaries, type RepeatedProductSummary } from "./repeatedProductsSummary";
 import { loadWeigherInfo } from "./weigherSettings";
-import { printDocument } from "../print";
-import { EMPTY_WEIGHER, type WeigherInfo } from "../print/weigher.ts";
-import type { InvoiceA4Data } from "../print/documents/InvoiceA4.tsx";
+import { printDocument } from "./index";
+import { EMPTY_WEIGHER, type WeigherInfo } from "./weigher.ts";
+import type { InvoiceA4Data } from "./documents/InvoiceA4.tsx";
 
 interface InvoiceLineItemPayload {
   product: string;

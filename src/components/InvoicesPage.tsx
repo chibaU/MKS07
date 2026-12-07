@@ -15,8 +15,8 @@ import {
   invoiceService,
   type InvoiceWithMerchant,
   type InvoiceFullDetails,
-} from "../services/db";
-import { printInvoice } from "../services/print";
+} from "../data/invoices/invoiceService";
+import { printInvoice } from "../print/printInvoice";
 import { formatMoney } from "../shared/money.ts";
 
 const s = {

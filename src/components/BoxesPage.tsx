@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
-import { boxService, invoiceService, type Box } from "../services/db";
+import { boxService, invoiceService, type Box } from "../data/invoices/invoiceService";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },
@@ -114,7 +114,7 @@ export function BoxesPage({ onDataChange }: BoxesPageProps) {
   // 6. حذف صندوق نهائياً — نقطة 17 (القسم 3): يُمنع صراحة على مستوى التطبيق
   // حذف صندوق مُستخدَم في أي فاتورة (مفتوحة أو مغلقة). لا اعتماد على أن
   // boxService.delete نفسها سترفض العملية (PRAGMA foreign_keys غير مفعَّل
-  // عمداً، راجع تعليق القسم 4.1 أعلى getDB في db.ts).
+  // عمداً، راجع تعليق القسم 4.1 أعلى loadRawDb في data/connection.ts).
   const handleDelete = async (id: number) => {
     if (!confirm("هل أنت متأكد من حذف هذا الصندوق؟")) return;
 

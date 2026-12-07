@@ -6,7 +6,7 @@ import {
   type Product,
   invoiceService,
   StaleReferenceError,
-} from "../services/db";
+} from "../data/invoices/invoiceService";
 import {
   formStyles as c,
   Autocomplete,

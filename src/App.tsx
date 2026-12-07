@@ -6,7 +6,7 @@ import { ProductsPage } from "./components/ProductsPage";
 import { InvoicesPage } from "./components/InvoicesPage";
 import { BoxesPage } from "./components/BoxesPage";
 import { SettingsPage } from "./components/SettingsPage";
-import { boxService, merchantService, productService, invoiceService, type Box, type Merchant, type Product } from "./services/db";
+import { boxService, merchantService, productService, invoiceService, type Box, type Merchant, type Product } from "./data/invoices/invoiceService";
 import { makeDraft, draftFromInvoice } from "./components/InvoiceManager";
 import type { Draft } from "./components/invoice";
 

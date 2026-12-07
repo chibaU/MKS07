@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateRepeatedProductSummaries,
   normalizeProductName,
-} from "../src/services/repeatedProductsSummary.ts";
+} from "../src/print/repeatedProductsSummary.ts";
 
 test("normalizeProductName strips excess whitespace", () => {
   assert.equal(normalizeProductName("  طماطم   طازجة  "), "طماطم طازجة");

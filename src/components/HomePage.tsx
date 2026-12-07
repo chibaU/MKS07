@@ -6,8 +6,8 @@ import { makeDraft } from "./InvoiceManager";
 import { round2 } from "../shared/money.ts";
 import { lineSubtotal, invoiceTotal } from "../shared/invoiceMath.ts";
 import { useStableCallback } from "../shared/useStableCallback.ts";
-import { invoiceService, type Merchant, type Product, type Box } from "../services/db";
-import { printInvoice } from "../services/print";
+import { invoiceService, type Merchant, type Product, type Box } from "../data/invoices/invoiceService";
+import { printInvoice } from "../print/printInvoice";
 
 const newId = () => `d${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 

@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { invoke } from "@tauri-apps/api/core";
-import { loadPrintSettings } from "../services/printSettings";
+import { loadPrintSettings } from "./printSettings";
 import { createPrintEngine } from "./engine.ts";
 import { printConfig } from "./print.config.ts";
 import { hasDocumentType } from "./registry.tsx";

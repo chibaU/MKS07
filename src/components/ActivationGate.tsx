@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ShieldCheck } from "lucide-react";
-import { activationService } from "../services/db";
+import { activationService } from "../data/invoices/invoiceService";
 
 const s = {
   overlay: {

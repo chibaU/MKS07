@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from "react";
 import { Pencil, Trash2, Plus, Search, X } from "lucide-react";
-import { merchantService, invoiceService, type Merchant } from "../services/db";
+import { merchantService, invoiceService, type Merchant } from "../data/invoices/invoiceService";
 
 const s = {
   page: { padding: "32px", direction: "rtl" as const },
@@ -97,7 +97,7 @@ export function MerchantsPage({ onDataChange }: MerchantsPageProps) {
 
   // نقطة 16 (القسم 3): يُمنع حذف تاجر له فواتير مرتبطة به تماماً — لا اعتماد
   // على أن قاعدة البيانات سترفض العملية تلقائياً (PRAGMA foreign_keys غير
-  // مفعَّل عمداً، راجع تعليق القسم 4.1 أعلى getDB في db.ts).
+  // مفعَّل عمداً، راجع تعليق القسم 4.1 أعلى loadRawDb في data/connection.ts).
   const handleDelete = async (id: number) => {
     if (!confirm("هل أنت متأكد من حذف هذا التاجر؟")) return;
 
