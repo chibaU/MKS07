@@ -15,34 +15,25 @@ import { invoiceService } from "../../data/invoices/invoiceService";
 import type { InvoiceFullDetails, InvoiceWithMerchant } from "../../data/invoices/types";
 import { printInvoice } from "../../print/printInvoice";
 import { formatMoney } from "../../shared/money.ts";
+import { adminStyles } from "../../shared/adminStyles.ts";
 
 const s = {
-  page: { padding: "32px", direction: "rtl" as const },
-  h1: { color: "#1E293B", fontSize: "24px", fontWeight: 700, margin: 0 },
-  subtitle: { color: "#64748B", fontSize: "14px", marginTop: "4px" },
-  topBar: {
-    display: "flex",
-    gap: "12px",
-    marginBottom: "20px",
-    alignItems: "center",
-    backgroundColor: "white",
-    padding: "16px 20px",
-    borderRadius: "10px",
-    border: "1px solid #E2E8F0",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-  },
-  searchWrap: { position: "relative" as const, flex: 1 },
-  searchIcon: { position: "absolute" as const, right: "12px", top: "50%", transform: "translateY(-50%)", color: "#94A3B8" },
-  searchInput: { width: "100%", padding: "10px 38px 10px 12px", border: "1px solid #CBD5E1", borderRadius: "8px", fontSize: "14px", fontFamily: "'Cairo', sans-serif", boxSizing: "border-box" as const, outline: "none" },
+  page: adminStyles.page,
+  h1: adminStyles.h1,
+  subtitle: adminStyles.subtitle,
+  topBar: adminStyles.topBar,
+  searchWrap: adminStyles.searchWrap,
+  searchIcon: adminStyles.searchIcon,
+  searchInput: adminStyles.searchInput,
   dateFilterGroup: { display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 },
   dateFilterLabel: { fontSize: "13px", color: "#64748B", fontWeight: 600, whiteSpace: "nowrap" as const },
   dateInput: { padding: "9px 10px", border: "1px solid #CBD5E1", borderRadius: "8px", fontSize: "13px", fontFamily: "'Cairo', sans-serif", outline: "none", colorScheme: "light" as const },
   dateClearBtn: { border: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", borderRadius: "8px", padding: "9px 12px", fontSize: "13px", fontFamily: "'Cairo', sans-serif", cursor: "pointer", flexShrink: 0 },
-  tableCard: { backgroundColor: "white", borderRadius: "12px", border: "1px solid #E2E8F0", boxShadow: "0 1px 3px rgba(0,0,0,0.02)", overflow: "hidden" },
-  table: { width: "100%", borderCollapse: "collapse" as const, textAlign: "right" as const },
-  th: { backgroundColor: "#F8FAFC", color: "#64748B", fontWeight: 650, fontSize: "13px", padding: "14px 20px", borderBottom: "1px solid #E2E8F0" },
-  td: { padding: "14px 20px", borderBottom: "1px solid #E2E8F0", color: "#334155", fontSize: "14px" },
-  actionBtn: { border: "none", background: "none", cursor: "pointer", padding: "4px", borderRadius: "4px", display: "inline-flex", alignItems: "center", justifyContent: "center" },
+  tableCard: adminStyles.tableCard,
+  table: adminStyles.table,
+  th: adminStyles.th,
+  td: adminStyles.td,
+  actionBtn: adminStyles.actionBtn,
 
   // أنماط معاينة تفاصيل الفاتورة
   detailPanel: { marginTop: "24px", backgroundColor: "#F8FAFC", padding: "24px", borderRadius: "12px", border: "1px solid #E2E8F0" },
