@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useState, useEffect, useRef, memo, type CSSProperties } from "react";
+import { useMemo, useCallback, useState, useRef, memo, type CSSProperties } from "react";
 import { Trash2, Copy, Printer, X, Store } from "lucide-react";
 import type { Draft, DraftBox, DraftRow } from "./lib/draft";
 import { invoiceService } from "../../data/invoices/invoiceService";
@@ -13,6 +13,7 @@ import { useStableCallback } from "../../shared/useStableCallback.ts";
 import { invoiceTotal, rawTotal, totalWeight } from "../../shared/invoiceMath.ts";
 import { InvoiceLineEntry } from "./InvoiceLineEntry";
 import { emptyBoxesWeight, scaleWeightOf } from "./lib/weights.ts";
+import { useRowSelection } from "./useRowSelection";
 
 // ─── InvoiceForm ──────────────────────────────────────────────────────────────
 // الشاشة الموحَّدة لإنشاء فاتورة جديدة وتعديل فاتورة محفوظة معاً (الجزء الثاني
@@ -490,62 +491,7 @@ export function InvoiceForm({
     ? totals.boxTypes
     : totals.boxTypes.slice(0, BOX_TYPES_COLLAPSED_LIMIT);
 
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
-  const [anchorRowId, setAnchorRowId] = useState<number | null>(null);
-
-  useEffect(() => {
-    const idSet = new Set(draft.rows.map((r) => r.id));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedIds((prev) => {
-      if (prev.size === 0) return prev;
-      let changed = false;
-      const next = new Set<number>();
-      prev.forEach((id) => {
-        if (idSet.has(id)) next.add(id);
-        else changed = true;
-      });
-      return changed ? next : prev;
-    });
-    setAnchorRowId((prev) => (prev !== null && !idSet.has(prev) ? null : prev));
-  }, [draft.rows]);
-
-  // useStableCallback: هوية ثابتة لتعمل memo على InvoiceRowView؛ الجسم يقرأ دائماً
-  // أحدث anchorRowId وdraft.rows وقت النقر.
-  const handleRowClick = useStableCallback(
-    (e: React.MouseEvent<HTMLTableRowElement>, rowId: number, index: number) => {
-      if (e.shiftKey) {
-        const anchorIdx =
-          anchorRowId !== null ? draft.rows.findIndex((r) => r.id === anchorRowId) : -1;
-        if (anchorIdx !== -1) {
-          const [start, end] = anchorIdx <= index ? [anchorIdx, index] : [index, anchorIdx];
-          setSelectedIds(new Set(draft.rows.slice(start, end + 1).map((r) => r.id)));
-          return; // النطاق فقط يتغيّر — anchor يبقى كما هو (سلوك Shift القياسي)
-        }
-      }
-      if (e.ctrlKey || e.metaKey) {
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          if (next.has(rowId)) next.delete(rowId);
-          else next.add(rowId);
-          return next;
-        });
-        setAnchorRowId(rowId);
-        return;
-      }
-      setSelectedIds((prev) => (prev.size === 1 && prev.has(rowId) ? new Set() : new Set([rowId])));
-      setAnchorRowId(rowId);
-    },
-  );
-
-  const clearSelection = useCallback(() => {
-    setSelectedIds(new Set());
-    setAnchorRowId(null);
-  }, []);
-
-  const selectedTotal = useMemo(
-    () => invoiceTotal(draft.rows.filter((r) => selectedIds.has(r.id))),
-    [draft.rows, selectedIds],
-  );
+  const { selectedIds, selectedTotal, clearSelection, handleRowClick } = useRowSelection(draft.rows);
 
   // الطباعة متاحة فقط لفاتورة محفوظة، وخارج عمليات الحفظ أو الإغلاق الجارية.
   const canPrint = draft.invoiceId !== null && !draft.isSavingLine && !draft.isClosing;
